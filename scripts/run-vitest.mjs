@@ -4,16 +4,16 @@ import {error, setOutput, summary, warn}                    from '../lib/core.mj
 import {runCommandLine}                                     from '../lib/exec.mjs';
 import {failureMessage}                                     from '../lib/inputs.mjs';
 import {renderComment, renderMissingResults, renderSummary} from '../lib/report.mjs';
-import {readResults, summarize}                             from '../lib/results.mjs';
+import {failureReason, readResults, runPassed, summarize}   from '../lib/results.mjs';
 
 /**
  * Runs a Vitest suite and reports it: as this job's verdict, as a section of
  * the shared pull request comment, and as the job summary.
  *
- * The run's own exit code decides the outcome; everything after it is
- * reporting, and reporting never changes a verdict. A green run that could not
- * be summarized is still green, and a red one whose failures could not be read
- * is still red — with the log named, because that is all there is to go on.
+ * A run is red when its command failed or its report says it did. Neither covers
+ * for the other: an error outside a test fails the command and leaves the report
+ * green, and a caller handing over a report may not say how its command ended.
+ * Everything after that verdict is reporting, and reporting never changes it.
  */
 
 /**
@@ -48,14 +48,14 @@ async function main() {
     return;
   }
 
-  await updateCommentSection(config.section, renderComment(results, config), comment);
-  await summary(renderSummary(results, config));
+  await updateCommentSection(config.section, renderComment(results, {...config, outcome}), comment);
+  await summary(renderSummary(results, {...config, outcome}));
 
-  const counts = summarize(results);
-  await publish({outcome: counts.ok ? 'passed' : 'failed', results, resultsPath: config.resultsPath});
+  const passed = runPassed(results, outcome);
+  await publish({outcome: passed ? 'passed' : 'failed', results, resultsPath: config.resultsPath});
 
-  if (!counts.ok) {
-    const message = `${config.label}: ${counts.failed} of ${counts.total} test(s) failed.`;
+  if (!passed) {
+    const message = `${config.label}: ${failureReason(results)}. See the job log.`;
     if (config.failOnError) {
       error(message);
       process.exitCode = 1;
@@ -70,8 +70,8 @@ async function main() {
  *
  * The runner's non-zero exit is caught rather than thrown: a failing suite is
  * an expected outcome of this action, and the report has to be written before
- * the run is failed. The exit code is turned back into a failure at the end of
- * `main`, from the results the runner wrote.
+ * the run is failed. `main` turns the outcome back into a failure at its end,
+ * whatever the results the runner wrote say.
  *
  * @param {object} config Resolved configuration
  * @return {Promise<string>} `success` or `failure`

@@ -29,6 +29,11 @@ console output, which buys three things:
   *zero* failed assertions. Reading the aggregate's `success` flag rather than
   counting failures is what stops that being reported as a pass, and lifting the
   file's own `message` is what puts the cause in the summary.
+- **An error outside the tests still fails the check.** An unhandled rejection
+  or a missed coverage threshold makes Vitest exit 1 and write `success: true`
+  all the same, so the command's own outcome counts as well as the report. The
+  comment then says that the command failed outside the tests and points to the
+  log.
 - **A failing suite is reported before it fails the job.** Vitest's exit code is
   caught, the report is written, and the failure is re-raised afterwards.
   Reversing that order is how a red run ends up with an empty comment.
@@ -57,9 +62,13 @@ predict: run it yourself and hand over the results file.
     test-outcome: ${{ steps.suite.outcome }}
 ```
 
-`test-outcome` is only used to explain a *missing* results file: "produced no
-results file (test step outcome: `failure`)" is actionable, and "produced no
-results file" alone is not.
+Pass `test-outcome` whenever you run the suite yourself. An outcome of `failure`
+fails the check even when every test in the report passed, which is the only way
+this action can learn of an error outside the tests: the report does not carry
+one, and `continue-on-error` hides it from the job. Leave it out and the report
+alone decides. It also explains a *missing* results file: "produced no results
+file (test step outcome: `failure`)" is actionable, and "produced no results
+file" alone is not.
 
 ## Inputs
 
@@ -70,7 +79,7 @@ results file" alone is not.
 | `args` | — | Extra arguments for it, for example `--project unit`. |
 | `coverage` | `false` | Whether to collect coverage. |
 | `results-file` | `vitest-results.json` | Where the runner writes its JSON report. |
-| `test-outcome` | `unknown` | With `run: false`, the outcome of your own test step. |
+| `test-outcome` | `unknown` | With `run: false`, the outcome of your own test step. `failure` fails the check whatever the report says. |
 | `install` | `true` | Whether to install dependencies first. |
 | `install-command` | `npm ci` | How to install them. |
 | `fail-on-error` | `true` | Whether a failing suite fails the run. |
@@ -116,5 +125,6 @@ python3 test/check-action-yaml.py  # action.yml parses and maps every input
 
 The suite runs against real Vitest report fixtures, including a crashed-file one
 and one whose `numTotalTestSuites` deliberately disagrees with its file count.
-The smoke job runs the action against an actual two-test Vitest project, because
-nothing else proves the reporters reach the runner.
+The smoke job runs the action against actual Vitest projects, because nothing
+else proves that the reporters reach the runner, or that a run Vitest fails over
+an unhandled rejection is red here too.

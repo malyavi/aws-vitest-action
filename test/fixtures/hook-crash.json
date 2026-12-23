@@ -1,0 +1,26 @@
+{
+  "success": false,
+  "startTime": 1700000000000,
+  "numTotalTests": 1,
+  "numPassedTests": 1,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 1,
+  "testResults": [
+    {
+      "name": "/home/runner/work/repo/repo/test/app/handlers/orders.test.ts",
+      "status": "failed",
+      "endTime": 1700000000900,
+      "message": "cleanup broke",
+      "assertionResults": [
+        {
+          "fullName": "handleOrder answers 202",
+          "title": "answers 202",
+          "status": "passed",
+          "failureMessages": []
+        }
+      ]
+    }
+  ]
+}

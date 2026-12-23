@@ -37,8 +37,9 @@ inputs:
     default: vitest-results.json
   test-outcome:
     description: >-
-      With `run: false`, the outcome of your own test step, so a missing results
-      file can be explained rather than merely reported.
+      With `run: false`, the outcome of your own test step. `failure` fails the
+      check even when every test in the report passed, because an error outside a
+      test never reaches the report. Left at `unknown`, the report alone decides.
     required: false
     default: unknown
   install:
