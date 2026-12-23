@@ -70,11 +70,23 @@ describe('a run whose command and report agree', () => {
     assert.doesNotMatch(result.log + result.summary, /outside the tests|No test failed/);
   });
 
-  it('counts the files that never ran rather than saying that no test failed', () => {
-    const result = launch('suite-crash', 1);
+  for (const [what, fixture] of [['never ran', 'suite-crash'], ['ran and then broke in a hook', 'hook-crash']]) {
+    it(`names a file that ${what}, without saying which of the two it was`, () => {
+      const result = launch(fixture, 1);
+      assert.equal(result.exitCode, 1);
+      assert.match(result.log, /^::error::Tests: 1 test file\(s\) failed outside their tests\./m);
+      assert.match(result.log, /^- `.+` — failed outside its tests$/m);
+      assert.doesNotMatch(result.log + result.summary, /failed to run/);
+    });
+  }
+
+  it('says that no test file ran, rather than blaming an unhandled error or coverage', () => {
+    const result = launch('no-files', 1);
     assert.equal(result.exitCode, 1);
-    assert.match(result.log, /^::error::Tests: 1 test file\(s\) failed to run\./m);
-    assert.match(result.log, /suite failed to run/);
+    assert.match(result.log, /^::error::Tests: no test file ran\./m);
+    assert.match(result.log, /:x: \*\*Tests failed\*\*: no test file ran/);
+    assert.match(result.summary, /file patterns matched none/);
+    assert.doesNotMatch(result.log + result.summary, /unhandled error|coverage/);
   });
 });
 

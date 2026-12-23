@@ -85,12 +85,12 @@ describe('failedAssertions', () => {
     assert.equal(failures[0].message, 'expected undefined to be "X-Request-Id"');
   });
 
-  it('reports a file that never ran as its own entry', () => {
+  it('reports a file that failed outside its tests as its own entry', () => {
     // Otherwise the commonest kind of red run — a broken import — reports zero
     // failures and the comment says nothing at all.
     const failures = failedAssertions(load('suite-crash'), '/home/runner/work/repo/repo');
     assert.equal(failures.length, 1);
-    assert.equal(failures[0].name, 'suite failed to run');
+    assert.equal(failures[0].name, 'failed outside its tests');
     assert.match(failures[0].message, /Failed to load/);
   });
 
